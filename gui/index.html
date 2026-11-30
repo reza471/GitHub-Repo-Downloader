@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Repo Downloader</title>
+<style>
+*{box-sizing:border-box}body{font:15px system-ui,sans-serif;background:#f3f5f8;color:#182331;margin:0}main{max-width:760px;margin:40px auto;padding:24px}h1{font-size:28px;margin:0 0 8px}p{color:#586579}form,section{background:white;border:1px solid #dce2e9;border-radius:12px;padding:22px;margin:18px 0}label{display:block;font-weight:600;margin-bottom:16px}input:not([type=checkbox]){display:block;width:100%;padding:12px;border:1px solid #aeb9c6;border-radius:6px;margin-top:6px;font:inherit}small{display:block;color:#586579;font-weight:400;margin-top:5px}.row{display:flex;gap:16px}.row label{flex:1;min-width:0}button{background:#1261ba;color:white;border:0;padding:12px 18px;border-radius:7px;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:default}progress{width:100%;height:18px;accent-color:#1261ba}pre{background:#f2f4f7;padding:12px;border-radius:6px;height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#status{font-weight:600}@media(max-width:500px){main{margin:0;padding:14px}.row{display:block}}
+</style></head>
+<body><main><h1>GitHub Repo Downloader</h1><p>Download large repositories, resume interrupted transfers, and verify files.</p>
+<form id="form"><label>GitHub repository URL<input name="repository" required placeholder="https://github.com/owner/repository"></label>
+<label>Destination folder (optional)<input name="destination" placeholder="Default: repository name in launch directory"><small>Use a dedicated folder. Files with matching paths may be replaced.</small></label>
+<div class="row"><label>Branch (optional)<input name="branch" placeholder="Default branch"></label><label>Retry attempts<input name="retries" type="number" min="1" max="30" value="6" required></label></div>
+<label><input name="refresh" type="checkbox"> Fetch latest snapshot instead of resuming pinned commit</label>
+<button id="start">Start / Resume download</button></form>
+<section aria-label="Download progress"><div id="status" role="status">Ready</div><progress id="progress" max="100" value="0"></progress><p id="count">0 files processed</p><pre id="log" aria-label="Download log"></pre></section>
+<p>Local interface. Keep the server window open during downloads. Close it to stop; rerun with the same destination to resume.</p>
+</main><script>
+const form=document.getElementById('form'),start=document.getElementById('start'),status=document.getElementById('status'),progress=document.getElementById('progress'),count=document.getElementById('count'),log=document.getElementById('log');
+const secret=location.hash.slice(1);history.replaceState(null,'',location.pathname);
+async function api(path,options={}){const response=await fetch(path,{...options,headers:{'Content-Type':'application/json','X-Local-Token':secret}});const data=await response.json();if(!response.ok)throw Error(data.error||'Request failed');return data}
+async function poll(){try{const s=await api('/status');start.disabled=s.running;status.textContent=s.status;progress.value=s.total?100*s.done/s.total:0;count.textContent=s.done+' / '+s.total+' files processed (including failures)';const bottom=log.scrollHeight-log.scrollTop-log.clientHeight<35;log.textContent=s.lines.join('\n');if(bottom)log.scrollTop=log.scrollHeight;}catch(e){status.textContent=e.message;start.disabled=true}}
+form.addEventListener('submit',async e=>{e.preventDefault();start.disabled=true;const f=new FormData(form);try{await api('/start',{method:'POST',body:JSON.stringify({repository:f.get('repository'),destination:f.get('destination'),branch:f.get('branch'),retries:Number(f.get('retries')),refresh:f.has('refresh')})});await poll()}catch(e){status.textContent=e.message;start.disabled=false}});
+if(secret){poll();setInterval(poll,1000)}else{status.textContent='Launch via gui.py to obtain a local session.';start.disabled=true}
+</script></body></html>
