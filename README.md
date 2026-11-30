@@ -26,6 +26,16 @@ powershell.exe -ExecutionPolicy Bypass -File .\Download-GitHubRepo.ps1 "https://
 
 By default, files are downloaded to a repository-named subdirectory of the current working directory, not the script directory.
 
+## Graphical interface (optional)
+
+For a simple local HTML interface, install Python 3.9+ on Windows and download or clone the complete downloader repository. From its folder run:
+
+```powershell
+py -3 gui.py
+```
+
+Alternatively double-click `Start-GUI.cmd`. The browser opens a local page with repository URL, destination, branch, retry settings, refresh option, file progress and live log. The default destination is relative to the launch working directory. Keep the server running during downloads; press Ctrl+C in its terminal to stop, and restart with the same destination to resume. The server binds only to loopback, and uses a per-session token. Opening the HTML file alone does not start the downloader. Python is only required for this optional interface. GUI runtime testing on Windows is pending.
+
 ## Parameters
 
 | Parameter | Description |
